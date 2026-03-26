@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Калькулятор стоимости сайта — ZT.dev</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #070714;
+      --card: #0f0f2a;
+      --card2: #13133a;
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --accent3: #f59e0b;
+      --green: #10b981;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --border: rgba(124,58,237,.22);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh; overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* CURSOR */
+    #cursor { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); mix-blend-mode: screen; transition: transform .15s, background .2s; }
+    #cursor-ring { width: 34px; height: 34px; border: 2px solid rgba(124,58,237,.5); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: transform .3s cubic-bezier(.17,.67,.83,.67); }
+
+    /* PARTICLES */
+    #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; width: 100%; z-index: 100;
+      backdrop-filter: blur(18px); background: rgba(7,7,20,.75);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5vw; height: 62px;
+    }
+    .logo { font-family: 'Space Grotesk',sans-serif; font-weight: 700; font-size: 1.2rem; background: linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .nav-back { color: var(--muted); text-decoration: none; font-size: .85rem; display: flex; align-items: center; gap: .4rem; transition: color .2s; }
+    .nav-back:hover { color: var(--text); }
+
+    /* HERO */
+    .hero {
+      position: relative; z-index: 1;
+      padding: 140px 5vw 60px;
+      text-align: center;
+    }
+    .hero-orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .28; pointer-events: none; }
+    .orb1 { width: 500px; height: 500px; background: radial-gradient(circle,#7c3aed,transparent); top: -100px; left: -100px; animation: orbFloat 12s ease-in-out infinite; }
+    .orb2 { width: 400px; height: 400px; background: radial-gradient(circle,#06b6d4,transparent); bottom: -50px; right: -50px; animation: orbFloat 16s ease-in-out infinite reverse; }
+    @keyframes orbFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-30px)} }
+    .badge { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--border); border-radius: 999px; padding: .3rem .9rem; font-size: .78rem; color: var(--accent3); background: rgba(245,158,11,.07); margin-bottom: 1.2rem; }
+    .badge-dot { width: 6px; height: 6px; background: var(--accent3); border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.5)} }
+    h1 { font-family: 'Space Grotesk',sans-serif; font-size: clamp(2.2rem,5vw,4rem); font-weight: 900; line-height: 1.1; margin-bottom: 1rem; }
+    .grad { background: linear-gradient(135deg,#a78bfa,#06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-sub { color: var(--muted); font-size: clamp(.9rem,1.8vw,1.1rem); max-width: 520px; margin: 0 auto 1rem; line-height: 1.7; }
+    .saving-badge { display: inline-flex; align-items: center; gap: .4rem; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.3); border-radius: 999px; padding: .35rem 1rem; font-size: .82rem; color: var(--green); font-weight: 600; }
+
+    /* MAIN LAYOUT */
+    .container { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 5vw 80px; display: grid; grid-template-columns: 1fr 360px; gap: 2rem; align-items: start; }
+    @media(max-width:860px){ .container{ grid-template-columns:1fr; } }
+
+    /* CALC PANEL */
+    .calc-panel { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .block {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 1.75rem;
+    }
+    .block-title { font-weight: 700; font-size: 1rem; margin-bottom: 1.25rem; display: flex; align-items: center; gap: .6rem; }
+    .block-title span { font-size: 1.2rem; }
+
+    /* Type selector */
+    .type-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); gap: .75rem; }
+    .type-btn {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 1.1rem .75rem; text-align: center;
+      cursor: none; transition: all .25s; background: var(--card2);
+      display: flex; flex-direction: column; align-items: center; gap: .5rem;
+    }
+    .type-btn:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .type-btn.active { border-color: var(--accent); background: rgba(124,58,237,.15); box-shadow: 0 0 20px rgba(124,58,237,.2); }
+    .type-btn .icon { font-size: 1.8rem; }
+    .type-btn .name { font-size: .82rem; font-weight: 600; }
+    .type-btn .price { font-size: .75rem; color: var(--accent2); }
+
+    /* Options */
+    .option-list { display: flex; flex-direction: column; gap: .75rem; }
+    .option-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.25rem; border-radius: 14px;
+      border: 1px solid var(--border); background: var(--card2);
+      cursor: none; transition: all .25s; gap: 1rem;
+    }
+    .option-item:hover { border-color: rgba(124,58,237,.5); }
+    .option-item.active { border-color: var(--accent); background: rgba(124,58,237,.1); }
+    .option-left { display: flex; align-items: center; gap: .75rem; flex: 1; }
+    .option-icon { font-size: 1.4rem; }
+    .option-info .option-name { font-size: .88rem; font-weight: 600; }
+    .option-info .option-desc { font-size: .75rem; color: var(--muted); margin-top: .15rem; }
+    .option-right { display: flex; align-items: center; gap: 1rem; flex-shrink: 0; }
+    .option-price { font-size: .85rem; color: var(--accent2); font-weight: 600; white-space: nowrap; }
+    .checkbox { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border); background: transparent; display: flex; align-items: center; justify-content: center; transition: all .2s; flex-shrink: 0; }
+    .option-item.active .checkbox { background: var(--accent); border-color: var(--accent); }
+    .checkbox svg { opacity: 0; transition: opacity .2s; }
+    .option-item.active .checkbox svg { opacity: 1; }
+
+    /* Deadline */
+    .deadline-opts { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+    .deadline-btn {
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 1rem; text-align: center; cursor: none;
+      background: var(--card2); transition: all .25s;
+    }
+    .deadline-btn:hover { border-color: var(--accent); }
+    .deadline-btn.active { border-color: var(--accent); background: rgba(124,58,237,.15); }
+    .deadline-btn .dl-icon { font-size: 1.5rem; margin-bottom: .35rem; }
+    .deadline-btn .dl-name { font-size: .85rem; font-weight: 600; }
+    .deadline-btn .dl-sub { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+    .deadline-btn .dl-badge { display: inline-block; margin-top: .4rem; font-size: .7rem; padding: .15rem .5rem; border-radius: 999px; }
+    .urgent .dl-badge { background: rgba(245,158,11,.15); color: var(--accent3); border: 1px solid rgba(245,158,11,.3); }
+
+    /* RESULT PANEL */
+    .result-panel { position: sticky; top: 80px; }
+    .result-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; padding: 2rem; overflow: hidden; position: relative;
+    }
+    .result-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .result-title { font-weight: 700; font-size: 1rem; margin-bottom: 1.5rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; }
+    .result-breakdown { display: flex; flex-direction: column; gap: .6rem; margin-bottom: 1.5rem; }
+    .breakdown-item { display: flex; justify-content: space-between; align-items: center; font-size: .85rem; }
+    .breakdown-item .bi-name { color: var(--muted); }
+    .breakdown-item .bi-val { font-weight: 600; }
+    .breakdown-item.total-row { border-top: 1px solid var(--border); padding-top: .8rem; margin-top: .4rem; }
+    .breakdown-item.total-row .bi-name { color: var(--text); font-weight: 700; font-size: 1rem; }
+    .total-price {
+      font-family: 'Space Grotesk',sans-serif;
+      font-size: 2.6rem; font-weight: 900;
+      background: linear-gradient(135deg,var(--accent),var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1; margin-bottom: .3rem;
+      transition: all .3s;
+    }
+    .total-time { font-size: .82rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .market-compare { background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,.2); border-radius: 12px; padding: .9rem 1rem; margin-bottom: 1.5rem; }
+    .market-compare-row { display: flex; justify-content: space-between; font-size: .8rem; margin-bottom: .3rem; }
+    .market-compare-row:last-child { margin-bottom: 0; }
+    .market-label { color: var(--muted); }
+    .market-val { font-weight: 600; }
+    .market-val.striked { text-decoration: line-through; color: var(--muted); }
+    .market-val.saved { color: var(--green); }
+
+    /* FORM */
+    .contact-title { font-weight: 700; font-size: .95rem; margin-bottom: 1rem; }
+    .calc-form { display: flex; flex-direction: column; gap: .75rem; }
+    .calc-form input, .calc-form textarea {
+      width: 100%; padding: .8rem 1rem;
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); font-size: .88rem;
+      outline: none; transition: border-color .3s, box-shadow .3s;
+      font-family: inherit; resize: none;
+    }
+    .calc-form input:focus, .calc-form textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,58,237,.15); }
+    .calc-form textarea { min-height: 80px; }
+    .submit-btn {
+      width: 100%; padding: .95rem; border: none; border-radius: 14px;
+      background: linear-gradient(135deg,var(--accent),#4f46e5);
+      color: #fff; font-size: .95rem; font-weight: 700;
+      cursor: none; transition: transform .2s, box-shadow .2s;
+      position: relative; overflow: hidden;
+      animation: glowBtn 2.5s ease-in-out infinite;
+    }
+    @keyframes glowBtn { 0%,100%{box-shadow:0 0 15px rgba(124,58,237,.35)} 50%{box-shadow:0 0 30px rgba(124,58,237,.7)} }
+    .submit-btn:hover { transform: translateY(-2px); }
+
+    /* TRUST BADGES */
+    .trust-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+    .trust-badge { display: flex; align-items: center; gap: .35rem; font-size: .72rem; color: var(--muted); }
+    .trust-badge span { font-size: .95rem; }
+
+    /* ANIMATE */
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+    .block { animation: fadeUp .6s ease both; }
+    .block:nth-child(2) { animation-delay: .1s; }
+    .block:nth-child(3) { animation-delay: .2s; }
+    .result-card { animation: fadeUp .6s .3s ease both; }
+  </style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="particles"></canvas>
+
+<nav>
+  <div class="logo">ZT.dev</div>
+  <a href="portfolio-final.html" class="nav-back">← Портфолио</a>
+</nav>
+
+<div class="hero">
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+  <div class="badge"><div class="badge-dot"></div> Цены на 20% ниже рынка</div>
+  <h1>Калькулятор<br><span class="grad">стоимости сайта</span></h1>
+  <p class="hero-sub">Настрой параметры — получи точную стоимость и отправь заявку за 30 секунд</p>
+  <div class="saving-badge">✅ Гарантия качества · Прозрачные цены · Без скрытых платежей</div>
+</div>
+
+<div class="container">
+  <!-- LEFT: CALC -->
+  <div class="calc-panel">
+
+    <!-- TYPE -->
+    <div class="block">
+      <div class="block-title"><span>🖥️</span> Тип сайта</div>
+      <div class="type-grid" id="typeGrid">
+        <div class="type-btn active" data-type="landing" data-price="9500" data-days="5">
+          <div class="icon">🚀</div>
+          <div class="name">Лендинг</div>
+          <div class="price">от 9 500 ₽</div>
+        </div>
+        <div class="type-btn" data-type="business" data-price="14000" data-days="7">
+          <div class="icon">💼</div>
+          <div class="name">Сайт-визитка</div>
+          <div class="price">от 14 000 ₽</div>
+        </div>
+        <div class="type-btn" data-type="shop" data-price="44000" data-days="21">
+          <div class="icon">🛒</div>
+          <div class="name">Интернет-магазин</div>
+          <div class="price">от 44 000 ₽</div>
+        </div>
+        <div class="type-btn" data-type="spa" data-price="36000" data-days="18">
+          <div class="icon">⚡</div>
+          <div class="name">SPA / Vue.js</div>
+          <div class="price">от 36 000 ₽</div>
+        </div>
+        <div class="type-btn" data-type="custom" data-price="28000" data-days="14">
+          <div class="icon">🎨</div>
+          <div class="name">С нуля (кастом)</div>
+          <div class="price">от 28 000 ₽</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OPTIONS -->
+    <div class="block">
+      <div class="block-title"><span>🔧</span> Дополнительные опции</div>
+      <div class="option-list" id="optionList">
+        <div class="option-item" data-price="2500" data-days="1">
+          <div class="option-left">
+            <div class="option-icon">📱</div>
+            <div class="option-info">
+              <div class="option-name">Адаптивная вёрстка</div>
+              <div class="option-desc">Корректное отображение на всех устройствах</div>
+            </div>
+          </div>
+          <div class="option-right">
+            <div class="option-price">+ 2 500 ₽</div>
+            <div class="checkbox"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+          </div>
+        </div>
+        <div class="option-item" data-price="6500" data-days="3">
+          <div class="option-left">
+            <div class="option-icon">🤖</div>
+            <div class="option-info">
+              <div class="option-name">Telegram-бот</div>
+              <div class="option-desc">Уведомления, заявки, автоответы</div>
+            </div>
+          </div>
+          <div class="option-right">
+            <div class="option-price">+ 6 500 ₽</div>
+            <div class="checkbox"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+          </div>
+        </div>
+        <div class="option-item" data-price="3000" data-days="2">
+          <div class="option-left">
+            <div class="option-icon">✨</div>
+            <div class="option-info">
+              <div class="option-name">Анимации и эффекты</div>
+              <div class="option-desc">CSS3/JS анимации, интерактивные элементы</div>
+            </div>
+          </div>
+          <div class="option-right">
+            <div class="option-price">+ 3 000 ₽</div>
+            <div class="checkbox"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+          </div>
+        </div>
+        <div class="option-item" data-price="8000" data-days="4">
+          <div class="option-left">
+            <div class="option-icon">🎨</div>
+            <div class="option-info">
+              <div class="option-name">Разработка с нуля</div>
+              <div class="option-desc">Уникальный дизайн под ваш бренд</div>
+            </div>
+          </div>
+          <div class="option-right">
+            <div class="option-price">+ 8 000 ₽</div>
+            <div class="checkbox"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+          </div>
+        </div>
+        <div class="option-item" data-price="2800" data-days="1">
+          <div class="option-left">
+            <div class="option-icon">🔍</div>
+            <div class="option-info">
+              <div class="option-name">SEO-оптимизация</div>
+              <div class="option-desc">Метатеги, скорость, структура для поиска</div>
+            </div>
+          </div>
+          <div class="option-right">
+            <div class="option-price">+ 2 800 ₽</div>
+            <div class="checkbox"><svg width="12" height="10" viewBox="0 0 12 10"><polyline points="1,5 4,8 11,1" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEADLINE -->
+    <div class="block">
+      <div class="block-title"><span>⏱️</span> Сроки</div>
+      <div class="deadline-opts">
+        <div class="deadline-btn active" data-urgent="0" id="dlStandard">
+          <div class="dl-icon">🗓️</div>
+          <div class="dl-name">Стандартные</div>
+          <div class="dl-sub" id="dlStandardDays">~5 дней</div>
+        </div>
+        <div class="deadline-btn urgent" data-urgent="1" id="dlUrgent">
+          <div class="dl-icon">⚡</div>
+          <div class="dl-name">Срочно</div>
+          <div class="dl-sub">Вдвое быстрее</div>
+          <div class="dl-badge">+ 30%</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT: RESULT -->
+  <div class="result-panel">
+    <div class="result-card">
+      <div class="result-title">Ваш расчёт</div>
+
+      <div class="result-breakdown" id="breakdown">
+        <div class="breakdown-item">
+          <span class="bi-name" id="typeName">Лендинг</span>
+          <span class="bi-val" id="typeVal">9 500 ₽</span>
+        </div>
+      </div>
+
+      <div class="total-price" id="totalPrice">9 500 ₽</div>
+      <div class="total-time" id="totalTime">⏱ Срок: ~5 дней</div>
+
+      <div class="market-compare">
+        <div class="market-compare-row">
+          <span class="market-label">Рыночная цена:</span>
+          <span class="market-val striked" id="marketPrice">11 875 ₽</span>
+        </div>
+        <div class="market-compare-row">
+          <span class="market-label">Ваша экономия:</span>
+          <span class="market-val saved" id="savedAmount">2 375 ₽ 🎉</span>
+        </div>
+      </div>
+
+      <div class="contact-title">📩 Оставить заявку</div>
+      <form class="calc-form" id="calcForm">
+        <input type="text" placeholder="Ваше имя" required/>
+        <input type="tel" placeholder="Телефон или Telegram" required/>
+        <textarea placeholder="Комментарий (необязательно)"></textarea>
+        <button type="submit" class="submit-btn" id="submitBtn">Получить предложение 🚀</button>
+      </form>
+
+      <div class="trust-row">
+        <div class="trust-badge"><span>✅</span> Договор</div>
+        <div class="trust-badge"><span>🔒</span> Предоплата 50%</div>
+        <div class="trust-badge"><span>🔄</span> Правки включены</div>
+        <div class="trust-badge"><span>⭐</span> Kwork исполнитель</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+(function a(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(a)})();
+
+// PARTICLES
+const cv=document.getElementById('particles'),ctx=cv.getContext('2d');
+let W,H,pts=[];
+function rsz(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+rsz();window.addEventListener('resize',rsz);
+for(let i=0;i<70;i++)pts.push({x:Math.random()*1920,y:Math.random()*1080,r:Math.random()+.4,dx:(Math.random()-.5)*.3,dy:(Math.random()-.5)*.3,a:Math.random()*.4+.08});
+(function ap(){ctx.clearRect(0,0,W,H);pts.forEach(p=>{p.x+=p.dx;p.y+=p.dy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(124,58,237,${p.a})`;ctx.fill();});requestAnimationFrame(ap)})();
+
+// STATE
+let state = { typePrice: 9500, typeDays: 5, typeName: 'Лендинг', optionPrices: [], optionDays: [], urgent: false };
+
+function fmt(n){ return n.toLocaleString('ru-RU') + ' ₽'; }
+
+function calcTotal(){
+  const base = state.typePrice;
+  const opts = state.optionPrices.reduce((s,v)=>s+v,0);
+  const days = state.typeDays + state.optionDays.reduce((s,v)=>s+v,0);
+  let total = base + opts;
+  let totalDays = days;
+  if(state.urgent){ total = Math.round(total * 1.3); totalDays = Math.ceil(totalDays / 2); }
+  return { total, totalDays, base, opts };
+}
+
+function updateUI(){
+  const {total, totalDays, base, opts} = calcTotal();
+  const market = Math.round(total / 0.8);
+  const saved  = market - total;
+
+  // Breakdown
+  const bd = document.getElementById('breakdown');
+  let rows = `<div class="breakdown-item"><span class="bi-name" id="typeName">${state.typeName}</span><span class="bi-val">${fmt(state.urgent ? Math.round(state.typePrice*1.3) : state.typePrice)}</span></div>`;
+
+  document.querySelectorAll('.option-item.active').forEach(el=>{
+    const p = +el.dataset.price;
+    const name = el.querySelector('.option-name').textContent;
+    rows += `<div class="breakdown-item"><span class="bi-name">${name}</span><span class="bi-val">+ ${fmt(state.urgent ? Math.round(p*1.3) : p)}</span></div>`;
+  });
+  if(state.urgent) rows += `<div class="breakdown-item"><span class="bi-name" style="color:var(--accent3)">⚡ Срочность +30%</span><span class="bi-val" style="color:var(--accent3)">включено</span></div>`;
+  rows += `<div class="breakdown-item total-row"><span class="bi-name">Итого</span><span class="bi-val"></span></div>`;
+  bd.innerHTML = rows;
+
+  // Animate price
+  const priceEl = document.getElementById('totalPrice');
+  priceEl.style.transform = 'scale(1.08)';
+  priceEl.textContent = fmt(total);
+  setTimeout(()=>priceEl.style.transform='',200);
+
+  document.getElementById('totalTime').textContent = `⏱ Срок: ~${totalDays} ${totalDays===1?'день':totalDays<5?'дня':'дней'}`;
+  document.getElementById('marketPrice').textContent = fmt(market);
+  document.getElementById('savedAmount').textContent = fmt(saved) + ' 🎉';
+  document.getElementById('dlStandardDays').textContent = `~${state.typeDays + state.optionDays.reduce((s,v)=>s+v,0)} дней`;
+}
+
+// TYPE BUTTONS
+document.getElementById('typeGrid').querySelectorAll('.type-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.typePrice = +btn.dataset.price;
+    state.typeDays  = +btn.dataset.days;
+    state.typeName  = btn.querySelector('.name').textContent;
+    updateUI();
+  });
+});
+
+// OPTIONS
+document.getElementById('optionList').querySelectorAll('.option-item').forEach((item,i)=>{
+  item.addEventListener('click',()=>{
+    item.classList.toggle('active');
+    state.optionPrices = [];
+    state.optionDays   = [];
+    document.querySelectorAll('.option-item.active').forEach(el=>{
+      state.optionPrices.push(+el.dataset.price);
+      state.optionDays.push(+el.dataset.days);
+    });
+    updateUI();
+  });
+});
+
+// DEADLINE
+document.getElementById('dlStandard').addEventListener('click',()=>{
+  state.urgent=false;
+  document.getElementById('dlStandard').classList.add('active');
+  document.getElementById('dlUrgent').classList.remove('active');
+  updateUI();
+});
+document.getElementById('dlUrgent').addEventListener('click',()=>{
+  state.urgent=true;
+  document.getElementById('dlUrgent').classList.add('active');
+  document.getElementById('dlStandard').classList.remove('active');
+  updateUI();
+});
+
+// FORM SUBMIT → TELEGRAM
+const TG_TOKEN  = '8537405466:AAFHxv1RHmA2Pv1PinicvE4_HflPPDHpx1E';
+const TG_CHATID = '904910395';
+
+document.getElementById('calcForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const btn  = document.getElementById('submitBtn');
+  const name = this.querySelector('input[type=text]').value.trim();
+  const phone= this.querySelector('input[type=tel]').value.trim();
+  const note = this.querySelector('textarea').value.trim();
+  const {total, totalDays} = calcTotal();
+
+  const selectedType = document.querySelector('.type-btn.active .name').textContent;
+  const selectedOpts = [...document.querySelectorAll('.option-item.active .option-name')].map(el=>el.textContent).join(', ') || 'нет';
+
+  const text = [
+    '🧮 <b>Заявка из калькулятора!</b>',
+    '',
+    `👤 <b>Имя:</b> ${name}`,
+    `📞 <b>Контакт:</b> ${phone}`,
+    `🖥️ <b>Тип сайта:</b> ${selectedType}`,
+    `🔧 <b>Опции:</b> ${selectedOpts}`,
+    `⏱ <b>Срок:</b> ~${totalDays} дней ${state.urgent?'(СРОЧНО)':''}`,
+    `💰 <b>Сумма:</b> ${fmt(total)}`,
+    note ? `💬 <b>Комментарий:</b> ${note}` : ''
+  ].filter(Boolean).join('\n');
+
+  btn.textContent = '⏳ Отправка...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({chat_id: TG_CHATID, text, parse_mode:'HTML'})
+    });
+    const data = await res.json();
+    if(data.ok){
+      btn.textContent = '✅ Заявка отправлена!';
+      btn.style.background = 'linear-gradient(135deg,#059669,#10b981)';
+      this.reset();
+    } else throw new Error(data.description);
+  } catch(err){
+    btn.textContent = '❌ Ошибка — попробуйте позже';
+    btn.style.background = 'linear-gradient(135deg,#dc2626,#ef4444)';
+  } finally {
+    btn.disabled = false;
+    setTimeout(()=>{ btn.textContent='Получить предложение 🚀'; btn.style.background=''; }, 4000);
+  }
+});
+
+updateUI();
+</script>
+</body>
+</html>
